@@ -63,6 +63,8 @@ SETTINGS  (gear icon, top right)
 - Network watchdog                    : background internet monitoring.
                                          Leave this on.
 - Start with Windows                  : launch automatically at login.
+- Theme                               : Match Windows (default), Light or
+                                         Dark.
 
 Closing the window sends the app to the system tray. Right-click the tray
 icon to show it again or to exit.

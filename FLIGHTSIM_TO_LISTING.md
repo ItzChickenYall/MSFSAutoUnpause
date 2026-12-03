@@ -24,6 +24,7 @@ Features
 * Unpauses with Escape, and clicks "Resume" on screen if Escape doesn't work
 * Only sends input when MSFS is the active window
 * Runs in the system tray, optional start with Windows
+* Light and dark mode (follows Windows by default)
 * Logs every pause and unpause to %APPDATA%\MSFSAutoUnpause\logs
 * No installation, no .NET download, no admin rights needed
 
@@ -43,6 +44,12 @@ Good to know
 * Source code: [github.com/ItzChickenYall/MSFSAutoUnpause](https://github.com/ItzChickenYall/MSFSAutoUnpause)
 
 ## Changelog for this version
+1.2.0
+- New: dark mode. Choose Match Windows, Light or Dark in Settings
+- Match Windows follows your Windows light/dark setting automatically
+- No changes to pause detection or unpausing
+
+## Previous versions
 1.1.0
 - Fixed: unpausing now works in MSFS 2024 (it presses Escape, or clicks Resume if needed)
 - Waits until your internet is stable before unpausing
@@ -62,4 +69,4 @@ Good to know
 - [ ] Test a real flight with the new build
 - [ ] Upload the zip to virustotal.com and check the result
 - [ ] Upload the zip to Flightsim.to
-- [ ] Optional: create a GitHub Release (tag `v1.1.0`) and attach the same zip
+- [ ] Optional: create a GitHub Release (tag `vX.Y.Z`) and attach the same zip

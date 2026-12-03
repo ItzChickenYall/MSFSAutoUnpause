@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (2026-12-03)
+- **Dark mode.** New Theme option in Settings: Match Windows (default), Light or Dark. Match Windows switches live when you change the Windows app mode.
+- The Settings window is themed too, including its title bar.
+- UI only: pause detection and unpausing are unchanged from 1.1.0.
+
 ## 1.1.0 (2026-11-22)
 - **Resuming actually works now.** It closes MSFS's pause menu by focusing the sim and pressing Escape, with an OCR-located click on "Resume" as a fallback. (The old SimConnect unpause command was silently ignored by MSFS 2024.)
 - Fixed key presses being silently dropped on 64-bit Windows.
