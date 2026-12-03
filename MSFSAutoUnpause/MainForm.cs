@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.FlightSimulator.SimConnect;
+using Microsoft.Win32;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
@@ -377,12 +378,14 @@ internal sealed class MainForm : Form
     }
 
     // ── Design constants ──────────────────────────────────────────────────────
-    private static readonly Color C_BG     = Color.FromArgb(221, 225, 231);
-    private static readonly Color C_DARK   = Color.FromArgb(155, 164, 180);
-    private static readonly Color C_FG     = Color.FromArgb(49,  52,  75);
-    private static readonly Color C_ACCENT = Color.FromArgb(74,  144, 217);
-    private static readonly Color C_GREEN  = Color.FromArgb(92,  184, 92);
-    private static readonly Color C_RED    = Color.FromArgb(224, 92,  92);
+    // Colours come from Theme so they follow light/dark mode.
+    private static Color C_BG     => Theme.Bg;
+    private static Color C_DARK   => Theme.Shadow;
+    private static Color C_LIGHT  => Theme.Highlight;
+    private static Color C_FG     => Theme.Fg;
+    private static Color C_ACCENT => Theme.Accent;
+    private static Color C_GREEN  => Theme.Green;
+    private static Color C_RED    => Theme.Red;
     private const int BTN_R = 82;
     private static readonly Point BTN_CENTER = new(190, 205);
 
@@ -535,7 +538,6 @@ internal sealed class MainForm : Form
         FormBorderStyle = FormBorderStyle.None;
         Size            = new Size(380, 555);
         StartPosition   = FormStartPosition.CenterScreen;
-        BackColor       = C_BG;
         DoubleBuffered  = true;
         Text            = "MSFS Auto Unpause";
 
@@ -546,6 +548,10 @@ internal sealed class MainForm : Form
 
         _cfg         = AppSettings.Load();
         _cfg.Enabled = true;
+        Theme.Apply(_cfg.Theme);
+        BackColor    = C_BG;
+        // "System" theme follows Windows live when the user flips app mode.
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         _network  = new NetworkMonitor(_cfg);
         _animT    = 1f;
         _rippleCol = C_ACCENT;
@@ -781,7 +787,7 @@ internal sealed class MainForm : Form
         // Light shadow (top-left)
         using var lp = new GraphicsPath(); lp.AddEllipse(r.X - off, r.Y - off, r.Width + 4, r.Height + 4);
         using var lb = new PathGradientBrush(lp);
-        lb.CenterColor = Color.FromArgb(255, Color.White); lb.SurroundColors = new[] { Color.Transparent };
+        lb.CenterColor = Color.FromArgb(255, C_LIGHT); lb.SurroundColors = new[] { Color.Transparent };
         g.FillPath(lb, lp);
 
         // Face
@@ -812,11 +818,11 @@ internal sealed class MainForm : Form
         dkBrush.CenterColor = Color.FromArgb(185, C_DARK); dkBrush.SurroundColors = new[] { Color.Transparent };
         g.FillPath(dkBrush, dkPath);
 
-        // Light shadow — pure white, wide spread
+        // Light shadow — highlight colour, wide spread
         using var ltPath = new GraphicsPath();
         ltPath.AddEllipse(cx - r - 22 - sOff, cy - r - 22 - sOff, (r + 22) * 2, (r + 22) * 2);
         using var ltBrush = new PathGradientBrush(ltPath);
-        ltBrush.CenterColor = Color.FromArgb(255, Color.White); ltBrush.SurroundColors = new[] { Color.Transparent };
+        ltBrush.CenterColor = Color.FromArgb(255, C_LIGHT); ltBrush.SurroundColors = new[] { Color.Transparent };
         g.FillPath(ltBrush, ltPath);
 
         // Subtle hard border ring for crisp edge definition
@@ -849,7 +855,7 @@ internal sealed class MainForm : Form
         // Inner highlight rim
         if (te > 0.05f)
         {
-            using var rimPen = new Pen(Color.FromArgb((int)(130 * te), Color.White), 2f);
+            using var rimPen = new Pen(Color.FromArgb((int)((Theme.IsDark ? 70 : 130) * te), Color.White), 2f);
             g.DrawEllipse(rimPen, cx - r + 5, cy - r + 5, (r - 5) * 2, (r - 5) * 2);
         }
 
@@ -930,7 +936,7 @@ internal sealed class MainForm : Form
         else if (_activePauseConfirmed)
         {
             stxt = "Active pause";
-            scol = Color.FromArgb(210, 150, 40);
+            scol = Theme.Amber;
         }
         else { stxt = "Monitoring"; scol = C_GREEN; }
 
@@ -940,6 +946,7 @@ internal sealed class MainForm : Form
         // Purely cosmetic — the real pause/unpause state machine above is unaffected.
         if (stxt == _dispStatusText)
         {
+            _dispStatusColor   = scol;   // keeps colour right after a theme switch
             _pendingStatusText = null;
         }
         else if (stxt != _pendingStatusText)
@@ -973,7 +980,7 @@ internal sealed class MainForm : Form
 
         using var ltPath  = RoundedRect(new Rectangle(card.X + 2, card.Y + 2, card.Width + 4, card.Height + 4), 10);
         using var ltBrush = new PathGradientBrush(ltPath);
-        ltBrush.CenterColor    = Color.FromArgb(hasEvent ? 200 : 120, Color.White);
+        ltBrush.CenterColor    = Color.FromArgb(hasEvent ? 200 : 120, C_LIGHT);
         ltBrush.SurroundColors = new[] { Color.Transparent };
         g.FillPath(ltBrush, ltPath);
 
@@ -1111,7 +1118,24 @@ internal sealed class MainForm : Form
         dlg.ShowDialog(this);
         if (_cfg.NetworkWatchdogEnabled)
             _network.Start();
+        ApplyTheme();
+    }
+
+    // ── Theme ─────────────────────────────────────────────────────────────────
+    private void ApplyTheme()
+    {
+        Theme.Apply(_cfg.Theme);
+        BackColor = C_BG;
         Invalidate();
+    }
+
+    private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (_cfg.Theme != Theme.Light && _cfg.Theme != Theme.Dark)
+        {
+            if (InvokeRequired) BeginInvoke(new Action(ApplyTheme));
+            else ApplyTheme();
+        }
     }
 
     // ── Tray (minimize-to-tray only) ──────────────────────────────────────────
@@ -1541,6 +1565,7 @@ internal sealed class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         _watchdogTimer?.Dispose();
         _network.Dispose();
         HandleSimDisconnect("app closing");

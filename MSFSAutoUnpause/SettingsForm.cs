@@ -11,6 +11,9 @@ internal sealed class SettingsForm : Form
     private NumericUpDown _nudThreshold = null!;
     private CheckBox      _chkNetwork   = null!;
     private CheckBox      _chkStartup   = null!;
+    private ComboBox      _cmbTheme     = null!;
+
+    private static readonly string[] ThemeOptions = { Theme.FollowSystem, Theme.Light, Theme.Dark };
 
     public SettingsForm(AppSettings cfg)
     {
@@ -26,7 +29,7 @@ internal sealed class SettingsForm : Form
         MaximizeBox     = false;
         MinimizeBox     = false;
         StartPosition   = FormStartPosition.CenterScreen;
-        ClientSize      = new Size(340, 200);
+        ClientSize      = new Size(340, 240);
         Font            = new Font("Segoe UI", 9f);
 
         int y = 18;
@@ -59,7 +62,18 @@ internal sealed class SettingsForm : Form
             Location = new Point(16, y), AutoSize = true
         };
         Controls.Add(_chkStartup);
-        y += 36;
+        y += 34;
+
+        // ── Theme ─────────────────────────────────────────────────────
+        AddLabel("Theme:", 16, y + 3);
+        _cmbTheme = new ComboBox
+        {
+            Location = new Point(70, y), Width = 140,
+            DropDownStyle = ComboBoxStyle.DropDownList
+        };
+        _cmbTheme.Items.AddRange(new object[] { "Match Windows", "Light", "Dark" });
+        Controls.Add(_cmbTheme);
+        y += 40;
 
         // ── Buttons ───────────────────────────────────────────────────
         var btnSave = new Button
@@ -77,6 +91,45 @@ internal sealed class SettingsForm : Form
         Controls.Add(btnCancel);
         AcceptButton = btnSave;
         CancelButton = btnCancel;
+
+        ApplyColors();
+    }
+
+    private void ApplyColors()
+    {
+        BackColor = Theme.FormBg;
+        ForeColor = Theme.FormFg;
+        foreach (Control c in Controls)
+        {
+            c.ForeColor = Theme.FormFg;
+            switch (c)
+            {
+                case NumericUpDown or ComboBox:
+                    c.BackColor = Theme.ControlBg;
+                    break;
+                case Button b:
+                    if (Theme.IsDark)
+                    {
+                        b.FlatStyle = FlatStyle.Flat;
+                        b.BackColor = Theme.ControlBg;
+                        b.FlatAppearance.BorderColor = Theme.Shadow;
+                    }
+                    else
+                    {
+                        b.FlatStyle = FlatStyle.Standard;
+                        b.UseVisualStyleBackColor = true;
+                    }
+                    break;
+            }
+        }
+        if (_cmbTheme != null)
+            _cmbTheme.FlatStyle = Theme.IsDark ? FlatStyle.Flat : FlatStyle.Standard;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Theme.ApplyTitleBar(this);
     }
 
     private void AddLabel(string text, int x, int y)
@@ -89,6 +142,8 @@ internal sealed class SettingsForm : Form
         _nudThreshold.Value = Math.Clamp(_cfg.PauseThresholdSeconds, 5, 600);
         _chkNetwork.Checked = _cfg.NetworkWatchdogEnabled;
         _chkStartup.Checked = AppSettings.GetStartWithWindowsFromRegistry();
+        int ti = Array.IndexOf(ThemeOptions, _cfg.Theme);
+        _cmbTheme.SelectedIndex = ti < 0 ? 0 : ti;
     }
 
     private void OnSave(object? sender, EventArgs e)
@@ -96,8 +151,9 @@ internal sealed class SettingsForm : Form
         _cfg.PauseThresholdSeconds  = (int)_nudThreshold.Value;
         _cfg.NetworkWatchdogEnabled = _chkNetwork.Checked;
         _cfg.StartWithWindows       = _chkStartup.Checked;
+        _cfg.Theme                  = ThemeOptions[Math.Max(0, _cmbTheme.SelectedIndex)];
         _cfg.Save();
         Logger.Info($"Settings saved: threshold={_cfg.PauseThresholdSeconds}s " +
-                    $"network={_cfg.NetworkWatchdogEnabled} startup={_cfg.StartWithWindows}");
+                    $"network={_cfg.NetworkWatchdogEnabled} startup={_cfg.StartWithWindows} theme={_cfg.Theme}");
     }
 }

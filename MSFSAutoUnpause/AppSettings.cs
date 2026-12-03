@@ -28,6 +28,7 @@ public class AppSettings
     public bool   NetworkWatchdogEnabled   { get; set; } = true;
     public int    NetworkCheckIntervalSecs { get; set; } = 60;
     public bool   StartWithWindows         { get; set; } = false;
+    public string Theme                    { get; set; } = MSFSAutoUnpause.Theme.FollowSystem; // System | Light | Dark
 
     // ── Last unpause event (persisted so it survives restarts) ────────────────
     public DateTime? LastUnpauseUtc        { get; set; }
